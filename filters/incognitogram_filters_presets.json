@@ -1,0 +1,57 @@
+{
+  "name": "IncognitoGram Chat & Message Filters",
+  "description": "Готовые пресеты фильтров для раздела AyuGram/IncognitoGram Preferences -> Filters (скрытие рекламы, спама и шума в каналах и чатах).",
+  "presets": [
+    {
+      "id": "anti_ads_ru",
+      "title": "Скрыть рекламу и промокоды (RU)",
+      "enabled_by_default": true,
+      "regex": "(?i)(erid:|#реклама|реклама\\s+ип|реклама\\s+ооо|промокод[а-я]*\\s+на\\s+скидк|партн[её]рский\\s+материал|рекламная\\s+интеграция)",
+      "case_insensitive": true,
+      "exclude_saved_messages": true
+    },
+    {
+      "id": "anti_crypto_betting_spam",
+      "title": "Скрыть крипто-спам, казино и ставки",
+      "enabled_by_default": true,
+      "regex": "(?i)(казино|фриспин|бонус\\s+на\\s+депозит|ставки\\s+на\\s+спорт|сигналы\\s+крипт|пассивный\\s+доход\\s+от\\s+\\d+|заработок\\s+без\\s+вложений)",
+      "case_insensitive": true,
+      "exclude_saved_messages": true
+    },
+    {
+      "id": "anti_giveaways",
+      "title": "Скрыть розыгрыши и «подпишись на каналы»",
+      "enabled_by_default": false,
+      "regex": "(?i)(розыгрыш\\s+telegram\\s+premium|условия\\s+участия.*подписаться|дарим\\s+подписку|успей\\s+забрать)",
+      "case_insensitive": true,
+      "exclude_saved_messages": true
+    }
+  ],
+  "recommended_chat_folders": [
+    {
+      "name": "Личные",
+      "include": ["Contacts", "Non-Contacts"],
+      "exclude": ["Muted", "Archived"]
+    },
+    {
+      "name": "Группы",
+      "include": ["Groups"],
+      "exclude": ["Archived"]
+    },
+    {
+      "name": "Каналы",
+      "include": ["Channels"],
+      "exclude": ["Archived"]
+    },
+    {
+      "name": "Непрочитанные",
+      "include": ["Contacts", "Non-Contacts", "Groups"],
+      "exclude": ["Read", "Muted", "Archived"]
+    },
+    {
+      "name": "Боты",
+      "include": ["Bots"],
+      "exclude": []
+    }
+  ]
+}
