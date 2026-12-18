@@ -79,6 +79,7 @@ jobs:
         with:
           arch: x64
           sdk: ${{ env.SDK }}
+          toolset: '14.44'
 
       - name: Cache ThirdParty
         uses: actions/cache@v4
