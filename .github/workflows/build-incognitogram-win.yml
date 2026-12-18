@@ -1,0 +1,157 @@
+name: Build IncognitoGram (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - incognitogram
+    paths:
+      - 'themes/**'
+      - 'icons/**'
+      - 'plugins/**'
+      - 'scripts/**'
+      - 'Telegram/SourceFiles/**'
+      - '.github/workflows/build-incognitogram-win.yml'
+
+jobs:
+  build-windows-x64:
+    name: Build IncognitoGram x64 Release
+    runs-on: windows-latest
+    timeout-minutes: 240
+
+    env:
+      PREPARE_PATH: "Telegram/build/prepare/prepare.py"
+
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - name: Free disk space on Windows runner
+        shell: pwsh
+        run: |
+          $before = (Get-PSDrive C).Free / 1GB
+          Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
+          wsl --shutdown 2> $null
+          Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "$env:LOCALAPPDATA\Docker", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\tools\Apache24", "C:\tools\nginx-*", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\Program Files (x86)\R", "C:\rtools*", "C:\Program Files\Google\Chrome*", "C:\Program Files (x86)\Google\Chrome*", "C:\Program Files\Mozilla Firefox*", "C:\ProgramData\Package Cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem "C:\ProgramData\Microsoft\VisualStudio\Packages" -Exclude _Instances -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_*, C:\hostedtoolcache\windows\NuGet* -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host ('Disk space: {0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
+          exit 0
+
+      - name: Prepare build directories
+        run: |
+          mkdir %userprofile%\TBuild\Libraries
+          mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
+          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
+
+      - name: Get repository name
+        shell: bash
+        run: echo "REPO_NAME=${GITHUB_REPOSITORY##*/}" >> $GITHUB_ENV
+
+      - name: Checkout fork with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
+
+      - name: Apply IncognitoGram branding, @IncognitoStudio login, Liquid Glass & Icons
+        shell: pwsh
+        run: |
+          python "$env:TBUILD\$env:REPO_NAME\scripts\apply_incognitogram_brand.py" "$env:TBUILD\$env:REPO_NAME"
+
+      - name: Detect Windows SDK and compute cache key
+        shell: bash
+        run: |
+          DOCPATH=$TBUILD/$REPO_NAME/docs/building-win.md
+          SDK="$(grep "SDK version" $DOCPATH | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
+          echo "SDK=$SDK" >> $GITHUB_ENV
+          echo "$(sha256sum $TBUILD/$REPO_NAME/$PREPARE_PATH | awk '{ print $1 }')" >> CACHE_KEY.txt
+          echo "$SDK" >> CACHE_KEY.txt
+          echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> $GITHUB_ENV
+          git config --global user.email "incognitogram@users.noreply.github.com"
+          git config --global user.name "IncognitoGram Builder"
+
+      - uses: Eden-CI/msvc-dev-cmd@master
+        name: Setup MSVC x64 Developer Environment
+        with:
+          arch: x64
+          sdk: ${{ env.SDK }}
+
+      - name: Cache ThirdParty
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.OS }}-x64-third-party-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-x64-third-party-
+
+      - name: Cache Libraries
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.LibrariesPath }}
+          key: ${{ runner.OS }}-x64-libs-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-x64-libs-
+
+      - name: Prepare third-party libraries
+        run: |
+          set CARGO_INCREMENTAL=0
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-debug silent
+
+      - name: Prune temporary library build files
+        shell: bash
+        run: |
+          if [ -f "$TBUILD/$REPO_NAME/Telegram/build/libraries_prune.sh" ]; then
+            bash "$TBUILD/$REPO_NAME/Telegram/build/libraries_prune.sh" "$LibrariesPath" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
+          fi
+
+      - name: Configure and build IncognitoGram (Release x64)
+        env:
+          API_ID: ${{ secrets.TDESKTOP_API_ID }}
+          API_HASH: ${{ secrets.TDESKTOP_API_HASH }}
+        run: |
+          if "%API_ID%"=="" (
+            echo Using open Telegram Desktop build credentials...
+            set API_ID=611335
+            set API_HASH=d524b414d21f4d37f08684c1df41ac9c
+          )
+          cd %TBUILD%\%REPO_NAME%\Telegram
+          call configure.bat x64 ^
+            -D TDESKTOP_API_ID=%API_ID% ^
+            -D TDESKTOP_API_HASH=%API_HASH% ^
+            -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
+            -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
+          cmake --build ..\out --config Release --parallel
+
+      - name: Package IncognitoGram portable bundle
+        shell: pwsh
+        run: |
+          $repo = "$env:TBUILD\$env:REPO_NAME"
+          $outDir = "$repo\out\Release"
+          New-Item -ItemType Directory -Path "artifact\plugins", "artifact\themes", "artifact\filters", "artifact\icons", "installer_build" -Force | Out-Null
+          $exe = Get-ChildItem $outDir -Filter "*.exe" | Where-Object { $_.Name -match 'IncognitoGram|AyuGram|Telegram' } | Select-Object -First 1
+          if (-not $exe) { throw "Compiled .exe not found in $outDir" }
+          Copy-Item $exe.FullName -Destination "artifact\IncognitoGram.exe" -Force
+          Copy-Item "$repo\themes\IncognitoGram-LiquidGlass.tdesktop-theme" -Destination "artifact\themes\" -Force
+          Copy-Item "$repo\filters\incognitogram_filters_presets.json" -Destination "artifact\filters\" -Force
+          Copy-Item "$repo\plugins\*" -Destination "artifact\plugins\" -Force
+          Copy-Item "$repo\icons\IncognitoGram.ico" -Destination "artifact\icons\" -Force
+          Copy-Item "$repo\installer\IncognitoGramSetup.iss" -Destination "installer_build\IncognitoGramSetup.iss" -Force
+
+      - name: Build Windows Installer (IncognitoGram-Setup-x64.exe)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "installer_build\IncognitoGramSetup.iss"
+          Copy-Item "installer_build\output\IncognitoGram-Setup-x64.exe" -Destination "artifact\IncognitoGram-Setup-x64.exe" -Force
+
+      - name: Upload IncognitoGram Installer & Portable Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: IncognitoGram-Windows-x64
+          path: artifact\
+          retention-days: 14
