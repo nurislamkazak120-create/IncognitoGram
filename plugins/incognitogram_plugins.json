@@ -1,0 +1,74 @@
+{
+  "client": "IncognitoGram",
+  "channel": "@IncognitoStudio",
+  "version": "1.0.0",
+  "plugins": [
+    {
+      "id": "ghost_mode",
+      "name": "Режим призрака (Ghost Mode)",
+      "description": "Позволяет включать и выключать режим невидимки: чтение сообщений без статуса «прочитано», скрытие «печатает...» и онлайн-статуса (использует встроенный движок AyuGram).",
+      "enabled": true,
+      "category": "privacy",
+      "settings": {
+        "hide_read_messages": true,
+        "hide_read_stories": true,
+        "hide_typing": true,
+        "hide_online": true
+      }
+    },
+    {
+      "id": "visual_stars_gifts",
+      "name": "Визуальные звёзды и подарки (Локально)",
+      "description": "Чисто визуальный локальный плагин: отображает выбранный баланс звёзд, локальные подарки и декоративный бейдж ТОЛЬКО на вашем экране (не влияет на сервер Telegram и не виден другим).",
+      "enabled": true,
+      "category": "visual_local",
+      "settings": {
+        "local_only": true,
+        "visual_stars_balance": 4500,
+        "visual_gifts": [
+          "Plush Pepe (Local)",
+          "Durov's Cap (Local)",
+          "Astral Shard (Local)",
+          "Incognito Hat (Local)"
+        ],
+        "show_profile_sparkle_badge": true
+      }
+    },
+    {
+      "id": "eco_low_ram",
+      "name": "Eco / Low-RAM режим (для Celeron / 4 ГБ ОЗУ)",
+      "description": "Оптимизация от IncognitoGram: снижает потребление ОЗУ и нагрузку на Intel UHD 600, отключая тяжёлые автоанимации стикеров и фоновый пререндер.",
+      "enabled": true,
+      "category": "performance",
+      "settings": {
+        "disable_heavy_animations": true,
+        "optimized_liquid_glass_zero_blur": true
+      }
+    },
+    {
+      "id": "privacy_blur",
+      "name": "Privacy Blur (Скрытие экрана)",
+      "description": "Быстрое скрытие текста и имён в списке чатов от посторонних глаз (режим стримера / инкогнито).",
+      "enabled": true,
+      "category": "privacy",
+      "settings": {
+        "blur_chat_list": true,
+        "hide_phone_number": true
+      }
+    },
+    {
+      "id": "chat_filters_pro",
+      "name": "Фильтры чатов и анти-реклама",
+      "description": "Подключает пресеты регулярных выражений из filters/incognitogram_filters_presets.json для скрытия рекламы (erid:), спама и шума.",
+      "enabled": true,
+      "category": "filters"
+    },
+    {
+      "id": "quick_id_copy",
+      "name": "Быстрое копирование ID и информации",
+      "description": "Показывает ID пользователей, каналов и сообщений для удобного копирования в один клик.",
+      "enabled": true,
+      "category": "utility"
+    }
+  ]
+}
