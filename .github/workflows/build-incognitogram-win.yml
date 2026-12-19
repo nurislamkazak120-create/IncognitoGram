@@ -81,18 +81,19 @@ jobs:
           sdk: ${{ env.SDK }}
           toolset: '14.44'
 
-      - name: Ensure ATL headers/libs (atlbase.h) are on INCLUDE/LIB
+      - name: Ensure ATL headers/libs (atlbase.h) are linked into MSVC 14.44
         shell: pwsh
         run: |
           $atl = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Filter "atlbase.h" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($atl) {
-            $atlInc = $atl.DirectoryName
-            $atlLib = Join-Path (Split-Path $atlInc -Parent) "lib\x64"
-            Write-Host "Found ATL include: $atlInc"
-            "INCLUDE=$env:INCLUDE;$atlInc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-            if (Test-Path $atlLib) {
-              Write-Host "Found ATL lib: $atlLib"
-              "LIB=$env:LIB;$atlLib" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            $srcAtlmfc = Split-Path $atl.DirectoryName -Parent
+            Write-Host "Source ATLMFC: $srcAtlmfc"
+            Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\14.44.*" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+              $dst = Join-Path $_.FullName "atlmfc"
+              if (-not (Test-Path $dst)) {
+                Write-Host "Linking $dst -> $srcAtlmfc"
+                New-Item -ItemType Junction -Path $dst -Target $srcAtlmfc | Out-Null
+              }
             }
           } else {
             Write-Host "WARNING: atlbase.h not found under Visual Studio"
