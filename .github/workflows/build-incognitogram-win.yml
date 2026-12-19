@@ -81,6 +81,23 @@ jobs:
           sdk: ${{ env.SDK }}
           toolset: '14.44'
 
+      - name: Ensure ATL headers/libs (atlbase.h) are on INCLUDE/LIB
+        shell: pwsh
+        run: |
+          $atl = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Filter "atlbase.h" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($atl) {
+            $atlInc = $atl.DirectoryName
+            $atlLib = Join-Path (Split-Path $atlInc -Parent) "lib\x64"
+            Write-Host "Found ATL include: $atlInc"
+            "INCLUDE=$env:INCLUDE;$atlInc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            if (Test-Path $atlLib) {
+              Write-Host "Found ATL lib: $atlLib"
+              "LIB=$env:LIB;$atlLib" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            }
+          } else {
+            Write-Host "WARNING: atlbase.h not found under Visual Studio"
+          }
+
       - name: Cache ThirdParty
         uses: actions/cache@v4
         with:
