@@ -148,7 +148,6 @@ jobs:
             bash "$TBUILD/$REPO_NAME/Telegram/build/libraries_prune.sh" "$LibrariesPath" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
           fi
           find "$LibrariesPath" -name '*.pdb' -delete 2>/dev/null || true
-          rm -rf "$TBUILD/ThirdParty/rust" "$USERPROFILE/.cargo" 2>/dev/null || true
           df -h
 
       - name: Configure and build IncognitoGram (Release x64)
