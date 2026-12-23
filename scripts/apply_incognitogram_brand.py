@@ -152,6 +152,21 @@ def patch_liquid_glass_styles(repo_root: Path) -> None:
         print(f"[OK] Patched Liquid Glass pill buttons & QR radius in {intro_style}")
 
 
+def patch_prepare_serde(repo_root: Path) -> None:
+    prep = repo_root / "Telegram" / "build" / "prepare" / "prepare.py"
+    if not prep.exists():
+        return
+    text = prep.read_text(encoding="utf-8")
+    target = "    git apply ../patches/wallet-engine.patch"
+    fix_line = (
+        "    git apply ../patches/wallet-engine.patch\n"
+        '    python -c "import pathlib; [p.write_text(p.read_text(encoding=\'utf-8\').replace(\'=1.0.229\', \'1.0.228\'), encoding=\'utf-8\') for p in pathlib.Path(\'.\').rglob(\'Cargo.toml\')]"'
+    )
+    if target in text and "=1.0.229" not in text:
+        prep.write_text(text.replace(target, fix_line, 1), encoding="utf-8")
+        print(f"[OK] Patched yanked serde =1.0.229 workaround in {prep}")
+
+
 def main() -> int:
     repo_root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
     print(f"Applying IncognitoGram customizations in: {repo_root}")
@@ -159,6 +174,7 @@ def main() -> int:
     patch_login_screens(repo_root)
     patch_settings_header(repo_root)
     patch_liquid_glass_styles(repo_root)
+    patch_prepare_serde(repo_root)
     install_liquid_glass_theme(repo_root)
     install_incognito_icons(repo_root)
     print("IncognitoGram patch completed successfully.")
