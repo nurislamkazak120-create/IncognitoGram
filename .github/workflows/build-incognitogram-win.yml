@@ -35,9 +35,11 @@ jobs:
           wsl --shutdown 2> $null
           Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "$env:LOCALAPPDATA\Docker", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\tools\Apache24", "C:\tools\nginx-*", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\Program Files (x86)\R", "C:\rtools*", "C:\Program Files\Google\Chrome*", "C:\Program Files (x86)\Google\Chrome*", "C:\Program Files\Mozilla Firefox*", "C:\ProgramData\Package Cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "C:\Program Files\Microsoft SQL Server", "C:\Program Files (x86)\Microsoft SQL Server", "C:\Strawberry", "C:\mingw64", "C:\Program Files\Microsoft Service Fabric", "C:\Program Files\Microsoft SDKs\Azure", "C:\Program Files\Amazon", "C:\Program Files (x86)\WiX Toolset*", "C:\Program Files\ImageMagick*" -Recurse -Force -ErrorAction SilentlyContinue
           Get-ChildItem "C:\ProgramData\Microsoft\VisualStudio\Packages" -Exclude _Instances -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_*, C:\hostedtoolcache\windows\NuGet* -Recurse -Force -ErrorAction SilentlyContinue
-          Write-Host ('Disk space: {0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
+          Write-Host ('Disk C: {0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
+          if (Test-Path "D:\") { Write-Host ('Disk D: {0:N1} GB free' -f ((Get-PSDrive D).Free / 1GB)) }
           exit 0
 
       - name: Prepare build directories
@@ -159,6 +161,10 @@ jobs:
             echo Using open Telegram Desktop build credentials...
             set API_ID=611335
             set API_HASH=d524b414d21f4d37f08684c1df41ac9c
+          )
+          if exist D:\ (
+            mkdir D:\out
+            if not exist %TBUILD%\%REPO_NAME%\out mklink /D %TBUILD%\%REPO_NAME%\out D:\out
           )
           cd %TBUILD%\%REPO_NAME%\Telegram
           call configure.bat x64 ^
