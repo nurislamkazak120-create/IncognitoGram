@@ -99,15 +99,17 @@ jobs:
             Write-Host "WARNING: atlbase.h not found under Visual Studio"
           }
 
-      - name: Cache ThirdParty
-        uses: actions/cache@v4
+      - name: Restore ThirdParty cache
+        id: cache-third-party
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.TBUILD }}\ThirdParty
           key: ${{ runner.OS }}-x64-third-party-${{ env.CACHE_KEY }}
           restore-keys: ${{ runner.OS }}-x64-third-party-
 
-      - name: Cache Libraries
-        uses: actions/cache@v4
+      - name: Restore Libraries cache
+        id: cache-libs
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.LibrariesPath }}
           key: ${{ runner.OS }}-x64-libs-${{ env.CACHE_KEY }}
@@ -122,6 +124,22 @@ jobs:
         run: |
           set CARGO_INCREMENTAL=0
           %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
+
+      - name: Save ThirdParty cache (always)
+        if: always() && steps.cache-third-party.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.OS }}-x64-third-party-${{ env.CACHE_KEY }}
+
+      - name: Save Libraries cache (always)
+        if: always() && steps.cache-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ env.LibrariesPath }}
+          key: ${{ runner.OS }}-x64-libs-${{ env.CACHE_KEY }}
 
       - name: Prune temporary library build files
         shell: bash
