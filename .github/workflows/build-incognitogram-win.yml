@@ -174,7 +174,7 @@ jobs:
             -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
             -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
             -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
-          cmake --build ..\out --config Release --parallel
+          cmake --build ..\out --config Release --parallel 2 -- /p:CL_MPCount=2
 
       - name: Package IncognitoGram portable bundle
         shell: pwsh
